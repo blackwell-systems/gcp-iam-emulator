@@ -11,6 +11,8 @@ This is the **brain** of the Blackwell Local IAM Control Plane. It evaluates IAM
 
 Unlike mocks (which allow everything) or observers (which record after the fact), this actively enforces policies **before** requests reach data planes.
 
+**Used by** [dature](https://github.com/reagento/dature), a type-safe configuration loader for Python, which runs it in strict mode next to the Secret Manager emulator to test authorization failures.
+
 ## Quick Example
 
 ```yaml
