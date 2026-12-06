@@ -124,8 +124,11 @@ projects:
 # - roles/viewer (read-only)
 # - roles/secretmanager.admin (full Secret Manager)
 # - roles/secretmanager.secretAccessor (read secrets only)
-# - roles/cloudkms.admin (full KMS)
+# - roles/cloudkms.admin (manage KMS resources; cannot use keys, as in Cloud KMS)
+# - roles/cloudkms.cryptoOperator (every KMS cryptographic operation)
 # - roles/cloudkms.cryptoKeyEncrypterDecrypter (encrypt/decrypt only)
+# - roles/cloudkms.signerVerifier, roles/cloudkms.decapsulator, roles/cloudkms.importer,
+#   roles/cloudkms.viewer and the other predefined KMS roles
 
 # Supported member formats:
 # - user:email@example.com

@@ -22,7 +22,7 @@ roles:
     permissions:
       - secretmanager.secrets.get
       - secretmanager.versions.access
-      - cloudkms.cryptoKeys.encrypt
+      - cloudkms.cryptoKeyVersions.useToEncrypt
 
 groups:
   developers:
@@ -272,12 +272,17 @@ The emulator includes a **small built-in set** for immediate use. For production
 - `roles/secretmanager.secretAccessor` - Read secret values only
 - `roles/secretmanager.secretVersionManager` - Manage versions
 
-**KMS roles:**
-- `roles/cloudkms.admin` - Full KMS management
-- `roles/cloudkms.cryptoKeyEncrypterDecrypter` - Encrypt/decrypt only
+**KMS roles** (Google's definitions, for the permissions the KMS emulator checks):
+- `roles/cloudkms.admin` - Manage key rings, keys, versions and import jobs. As in Cloud KMS, it cannot use keys.
+- `roles/cloudkms.cryptoOperator` - Every cryptographic operation
+- `roles/cloudkms.cryptoKeyEncrypterDecrypter`, `roles/cloudkms.cryptoKeyEncrypter`, `roles/cloudkms.cryptoKeyDecrypter` - Encrypt and/or decrypt
+- `roles/cloudkms.signer`, `roles/cloudkms.signerVerifier`, `roles/cloudkms.verifier` - Sign and/or verify
+- `roles/cloudkms.publicKeyViewer` - Read public keys
+- `roles/cloudkms.decapsulator` - Decapsulate (and read public keys)
+- `roles/cloudkms.importer` - Create import jobs and import key versions
 - `roles/cloudkms.viewer` - Read-only KMS access
 
-**Total:** 10 built-in roles, 26 permissions
+**Total:** 18 built-in roles
 
 **Need more services?** Define custom roles in YAML - see [Custom Roles](#custom-roles-v040) section below.
 

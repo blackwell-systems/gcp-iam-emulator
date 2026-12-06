@@ -156,6 +156,9 @@ var operationPermissions = map[string]PermissionCheck{
 | DestroySecretVersion | `secretmanager.versions.destroy` | Version |
 
 #### KMS Operations
+
+The permission each KMS method checks, as Cloud KMS documents it on the method's reference page.
+
 | Operation | Permission | Check Against |
 |-----------|-----------|---------------|
 | CreateKeyRing | `cloudkms.keyRings.create` | Parent (`projects/{p}/locations/{l}`) |
@@ -164,14 +167,25 @@ var operationPermissions = map[string]PermissionCheck{
 | CreateCryptoKey | `cloudkms.cryptoKeys.create` | KeyRing (parent) |
 | GetCryptoKey | `cloudkms.cryptoKeys.get` | CryptoKey |
 | ListCryptoKeys | `cloudkms.cryptoKeys.list` | KeyRing |
-| UpdateCryptoKey | `cloudkms.cryptoKeys.update` | CryptoKey |
-| Encrypt | `cloudkms.cryptoKeys.encrypt` | CryptoKey |
-| Decrypt | `cloudkms.cryptoKeys.decrypt` | CryptoKey |
+| UpdateCryptoKey, UpdateCryptoKeyPrimaryVersion | `cloudkms.cryptoKeys.update` | CryptoKey |
+| Encrypt | `cloudkms.cryptoKeyVersions.useToEncrypt` | CryptoKey |
+| Decrypt | `cloudkms.cryptoKeyVersions.useToDecrypt` | CryptoKey |
 | CreateCryptoKeyVersion | `cloudkms.cryptoKeyVersions.create` | CryptoKey (parent) |
 | GetCryptoKeyVersion | `cloudkms.cryptoKeyVersions.get` | CryptoKeyVersion |
 | ListCryptoKeyVersions | `cloudkms.cryptoKeyVersions.list` | CryptoKey |
 | UpdateCryptoKeyVersion | `cloudkms.cryptoKeyVersions.update` | CryptoKeyVersion |
 | DestroyCryptoKeyVersion | `cloudkms.cryptoKeyVersions.destroy` | CryptoKeyVersion |
+| RestoreCryptoKeyVersion | `cloudkms.cryptoKeyVersions.restore` | CryptoKeyVersion |
+| GetPublicKey | `cloudkms.cryptoKeyVersions.viewPublicKey` | CryptoKeyVersion |
+| AsymmetricSign, MacSign | `cloudkms.cryptoKeyVersions.useToSign` | CryptoKeyVersion |
+| MacVerify | `cloudkms.cryptoKeyVersions.useToVerify` | CryptoKeyVersion |
+| AsymmetricDecrypt, RawDecrypt | `cloudkms.cryptoKeyVersions.useToDecrypt` | CryptoKeyVersion |
+| RawEncrypt | `cloudkms.cryptoKeyVersions.useToEncrypt` | CryptoKeyVersion |
+| Decapsulate | `cloudkms.cryptoKeyVersions.useToDecapsulate` | CryptoKeyVersion |
+| CreateImportJob, ListImportJobs | `cloudkms.importJobs.create`, `cloudkms.importJobs.list` | KeyRing |
+| GetImportJob | `cloudkms.importJobs.get` | ImportJob |
+| ImportCryptoKeyVersion | `cloudkms.cryptoKeyVersions.create` and `cloudkms.importJobs.useToImport` | CryptoKey and ImportJob |
+| GenerateRandomBytes | `cloudkms.locations.generateRandomBytes` | Location |
 
 #### Create Operation Semantics
 
@@ -745,8 +759,8 @@ roles:
     permissions:
       - secretmanager.secrets.get
       - secretmanager.versions.access
-      - cloudkms.cryptoKeys.encrypt
-      - cloudkms.cryptoKeys.decrypt
+      - cloudkms.cryptoKeyVersions.useToEncrypt
+      - cloudkms.cryptoKeyVersions.useToDecrypt
 
 groups:
   developers:
@@ -840,27 +854,31 @@ roles:
       - cloudkms.cryptoKeys.get
       - cloudkms.cryptoKeys.list
       - cloudkms.cryptoKeys.update
-      - cloudkms.cryptoKeys.encrypt
-      - cloudkms.cryptoKeys.decrypt
       - cloudkms.cryptoKeyVersions.create
       - cloudkms.cryptoKeyVersions.get
       - cloudkms.cryptoKeyVersions.list
       - cloudkms.cryptoKeyVersions.update
       - cloudkms.cryptoKeyVersions.destroy
-  
+      - cloudkms.cryptoKeyVersions.restore
+      - cloudkms.importJobs.create
+      - cloudkms.importJobs.get
+      - cloudkms.importJobs.list
+      - cloudkms.importJobs.useToImport
+      - cloudkms.locations.generateRandomBytes
+
   roles/cloudkms.cryptoKeyEncrypterDecrypter:
     permissions:
-      - cloudkms.cryptoKeys.encrypt
-      - cloudkms.cryptoKeys.decrypt
-  
+      - cloudkms.cryptoKeyVersions.useToEncrypt
+      - cloudkms.cryptoKeyVersions.useToDecrypt
+
   roles/cloudkms.cryptoKeyEncrypter:
     permissions:
-      - cloudkms.cryptoKeys.encrypt
-  
+      - cloudkms.cryptoKeyVersions.useToEncrypt
+
   roles/cloudkms.cryptoKeyDecrypter:
     permissions:
-      - cloudkms.cryptoKeys.decrypt
-  
+      - cloudkms.cryptoKeyVersions.useToDecrypt
+
   roles/cloudkms.viewer:
     permissions:
       - cloudkms.keyRings.get
@@ -869,6 +887,9 @@ roles:
       - cloudkms.cryptoKeys.list
       - cloudkms.cryptoKeyVersions.get
       - cloudkms.cryptoKeyVersions.list
+      - cloudkms.importJobs.get
+      - cloudkms.importJobs.list
+      - cloudkms.locations.generateRandomBytes
 ```
 
 ### packs/ci.yaml
@@ -889,8 +910,8 @@ roles:
     permissions:
       - secretmanager.secrets.get
       - secretmanager.versions.access
-      - cloudkms.cryptoKeys.encrypt
-      - cloudkms.cryptoKeys.decrypt
+      - cloudkms.cryptoKeyVersions.useToEncrypt
+      - cloudkms.cryptoKeyVersions.useToDecrypt
 ```
 
 ### Usage Patterns

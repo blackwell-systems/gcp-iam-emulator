@@ -222,10 +222,15 @@ Updates policies without restart.
 - `roles/secretmanager.secretAccessor`
 - `roles/secretmanager.secretVersionManager`
 
-**KMS roles:**
-- `roles/cloudkms.admin`
-- `roles/cloudkms.cryptoKeyEncrypterDecrypter`
-- `roles/cloudkms.viewer`
+**KMS roles** (Google's definitions, for the permissions the KMS emulator checks):
+- `roles/cloudkms.admin` - Manage key rings, keys, versions and import jobs. As in Cloud KMS, it cannot use keys.
+- `roles/cloudkms.cryptoOperator` - Every cryptographic operation
+- `roles/cloudkms.cryptoKeyEncrypterDecrypter`, `roles/cloudkms.cryptoKeyEncrypter`, `roles/cloudkms.cryptoKeyDecrypter` - Encrypt and/or decrypt
+- `roles/cloudkms.signer`, `roles/cloudkms.signerVerifier`, `roles/cloudkms.verifier` - Sign and/or verify
+- `roles/cloudkms.publicKeyViewer` - Read public keys
+- `roles/cloudkms.decapsulator` - Decapsulate (and read public keys)
+- `roles/cloudkms.importer` - Create import jobs and import key versions
+- `roles/cloudkms.viewer` - Read-only KMS access
 
 **Strategy:** Small built-in core for immediate use. Define custom roles for production tests.
 

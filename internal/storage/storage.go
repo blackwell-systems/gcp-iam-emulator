@@ -219,13 +219,70 @@ func (s *Storage) resolvePolicy(resource string) *iampb.Policy {
 	return nil
 }
 
+// Cloud KMS permission groups used by the built-in roles. The names are the
+// ones Cloud KMS methods check, as listed on each method's reference page.
+var (
+	// kmsView reads key rings, keys, versions and import jobs.
+	kmsView = []string{
+		"cloudkms.keyRings.get",
+		"cloudkms.keyRings.list",
+		"cloudkms.cryptoKeys.get",
+		"cloudkms.cryptoKeys.list",
+		"cloudkms.cryptoKeyVersions.get",
+		"cloudkms.cryptoKeyVersions.list",
+		"cloudkms.importJobs.get",
+		"cloudkms.importJobs.list",
+		"cloudkms.locations.generateRandomBytes",
+	}
+	// kmsManage is everything roles/cloudkms.admin grants: managing key
+	// rings, keys, versions and import jobs, without using keys.
+	kmsManage = concat(kmsView, []string{
+		"cloudkms.keyRings.create",
+		"cloudkms.cryptoKeys.create",
+		"cloudkms.cryptoKeys.update",
+		"cloudkms.cryptoKeyVersions.create",
+		"cloudkms.cryptoKeyVersions.update",
+		"cloudkms.cryptoKeyVersions.destroy",
+		"cloudkms.cryptoKeyVersions.restore",
+		"cloudkms.importJobs.create",
+		"cloudkms.importJobs.useToImport",
+	})
+	// kmsCrypto uses keys: every cryptographic operation.
+	kmsCrypto = []string{
+		"cloudkms.cryptoKeyVersions.useToEncrypt",
+		"cloudkms.cryptoKeyVersions.useToDecrypt",
+		"cloudkms.cryptoKeyVersions.useToSign",
+		"cloudkms.cryptoKeyVersions.useToVerify",
+		"cloudkms.cryptoKeyVersions.viewPublicKey",
+		"cloudkms.cryptoKeyVersions.useToDecapsulate",
+	}
+	// kmsEdit is what roles/editor grants for Cloud KMS: viewing, creating
+	// and updating keys and versions, and using them, without creating key
+	// rings or destroying versions.
+	kmsEdit = concat(kmsView, []string{
+		"cloudkms.cryptoKeys.create",
+		"cloudkms.cryptoKeys.update",
+		"cloudkms.cryptoKeyVersions.create",
+		"cloudkms.cryptoKeyVersions.update",
+	}, kmsCrypto)
+)
+
+// concat returns a new slice holding the elements of each slice in order.
+func concat(slices ...[]string) []string {
+	var out []string
+	for _, s := range slices {
+		out = append(out, s...)
+	}
+	return out
+}
+
 func (s *Storage) getRolePermissions(role string, permission string) ([]string, bool) {
 	if perms, ok := s.customRoles[role]; ok {
 		return perms, true
 	}
 
 	builtInRoles := map[string][]string{
-		"roles/owner": {
+		"roles/owner": append([]string{
 			"secretmanager.secrets.get",
 			"secretmanager.secrets.create",
 			"secretmanager.secrets.update",
@@ -238,22 +295,8 @@ func (s *Storage) getRolePermissions(role string, permission string) ([]string, 
 			"secretmanager.versions.enable",
 			"secretmanager.versions.disable",
 			"secretmanager.versions.destroy",
-			"cloudkms.keyRings.create",
-			"cloudkms.keyRings.get",
-			"cloudkms.keyRings.list",
-			"cloudkms.cryptoKeys.create",
-			"cloudkms.cryptoKeys.get",
-			"cloudkms.cryptoKeys.list",
-			"cloudkms.cryptoKeys.update",
-			"cloudkms.cryptoKeys.encrypt",
-			"cloudkms.cryptoKeys.decrypt",
-			"cloudkms.cryptoKeyVersions.create",
-			"cloudkms.cryptoKeyVersions.get",
-			"cloudkms.cryptoKeyVersions.list",
-			"cloudkms.cryptoKeyVersions.update",
-			"cloudkms.cryptoKeyVersions.destroy",
-		},
-		"roles/editor": {
+		}, concat(kmsManage, kmsCrypto)...),
+		"roles/editor": append([]string{
 			"secretmanager.secrets.get",
 			"secretmanager.secrets.create",
 			"secretmanager.secrets.update",
@@ -264,31 +307,13 @@ func (s *Storage) getRolePermissions(role string, permission string) ([]string, 
 			"secretmanager.versions.list",
 			"secretmanager.versions.enable",
 			"secretmanager.versions.disable",
-			"cloudkms.keyRings.get",
-			"cloudkms.keyRings.list",
-			"cloudkms.cryptoKeys.create",
-			"cloudkms.cryptoKeys.get",
-			"cloudkms.cryptoKeys.list",
-			"cloudkms.cryptoKeys.update",
-			"cloudkms.cryptoKeys.encrypt",
-			"cloudkms.cryptoKeys.decrypt",
-			"cloudkms.cryptoKeyVersions.create",
-			"cloudkms.cryptoKeyVersions.get",
-			"cloudkms.cryptoKeyVersions.list",
-			"cloudkms.cryptoKeyVersions.update",
-		},
-		"roles/viewer": {
+		}, kmsEdit...),
+		"roles/viewer": append([]string{
 			"secretmanager.secrets.get",
 			"secretmanager.secrets.list",
 			"secretmanager.versions.get",
 			"secretmanager.versions.list",
-			"cloudkms.keyRings.get",
-			"cloudkms.keyRings.list",
-			"cloudkms.cryptoKeys.get",
-			"cloudkms.cryptoKeys.list",
-			"cloudkms.cryptoKeyVersions.get",
-			"cloudkms.cryptoKeyVersions.list",
-		},
+		}, kmsView...),
 		"roles/secretmanager.admin": {
 			"secretmanager.secrets.get",
 			"secretmanager.secrets.create",
@@ -314,34 +339,23 @@ func (s *Storage) getRolePermissions(role string, permission string) ([]string, 
 			"secretmanager.versions.disable",
 			"secretmanager.versions.destroy",
 		},
-		"roles/cloudkms.admin": {
-			"cloudkms.keyRings.create",
-			"cloudkms.keyRings.get",
-			"cloudkms.keyRings.list",
-			"cloudkms.cryptoKeys.create",
-			"cloudkms.cryptoKeys.get",
-			"cloudkms.cryptoKeys.list",
-			"cloudkms.cryptoKeys.update",
-			"cloudkms.cryptoKeys.encrypt",
-			"cloudkms.cryptoKeys.decrypt",
-			"cloudkms.cryptoKeyVersions.create",
-			"cloudkms.cryptoKeyVersions.get",
-			"cloudkms.cryptoKeyVersions.list",
-			"cloudkms.cryptoKeyVersions.update",
-			"cloudkms.cryptoKeyVersions.destroy",
-		},
-		"roles/cloudkms.cryptoKeyEncrypterDecrypter": {
-			"cloudkms.cryptoKeys.encrypt",
-			"cloudkms.cryptoKeys.decrypt",
-		},
-		"roles/cloudkms.viewer": {
-			"cloudkms.keyRings.get",
-			"cloudkms.keyRings.list",
-			"cloudkms.cryptoKeys.get",
-			"cloudkms.cryptoKeys.list",
-			"cloudkms.cryptoKeyVersions.get",
-			"cloudkms.cryptoKeyVersions.list",
-		},
+
+		// Cloud KMS predefined roles, with the cloudkms permissions the KMS
+		// emulator checks (Google's definitions also grant
+		// cloudkms.locations.get and .list). roles/cloudkms.admin manages
+		// keys but, as in Cloud KMS, cannot use them.
+		"roles/cloudkms.admin":                       kmsManage,
+		"roles/cloudkms.viewer":                      kmsView,
+		"roles/cloudkms.cryptoOperator":              append(append([]string{}, kmsCrypto...), "cloudkms.locations.generateRandomBytes"),
+		"roles/cloudkms.cryptoKeyEncrypterDecrypter": {"cloudkms.cryptoKeyVersions.useToEncrypt", "cloudkms.cryptoKeyVersions.useToDecrypt"},
+		"roles/cloudkms.cryptoKeyEncrypter":          {"cloudkms.cryptoKeyVersions.useToEncrypt"},
+		"roles/cloudkms.cryptoKeyDecrypter":          {"cloudkms.cryptoKeyVersions.useToDecrypt"},
+		"roles/cloudkms.signer":                      {"cloudkms.cryptoKeyVersions.useToSign"},
+		"roles/cloudkms.signerVerifier":              {"cloudkms.cryptoKeyVersions.useToSign", "cloudkms.cryptoKeyVersions.useToVerify", "cloudkms.cryptoKeyVersions.viewPublicKey"},
+		"roles/cloudkms.verifier":                    {"cloudkms.cryptoKeyVersions.useToVerify", "cloudkms.cryptoKeyVersions.viewPublicKey"},
+		"roles/cloudkms.publicKeyViewer":             {"cloudkms.cryptoKeyVersions.viewPublicKey"},
+		"roles/cloudkms.decapsulator":                {"cloudkms.cryptoKeyVersions.useToDecapsulate", "cloudkms.cryptoKeyVersions.viewPublicKey"},
+		"roles/cloudkms.importer":                    {"cloudkms.importJobs.create", "cloudkms.importJobs.get", "cloudkms.importJobs.list", "cloudkms.importJobs.useToImport"},
 	}
 
 	if perms, ok := builtInRoles[role]; ok {

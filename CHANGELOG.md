@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the built-in Cloud KMS roles use the permission names Cloud KMS methods check, and match Google's role definitions. Pair this release with gcp-kms-emulator v0.12.0 or later, which checks the same names.
+  - Encrypt and decrypt are `cloudkms.cryptoKeyVersions.useToEncrypt` and `.useToDecrypt`; `cloudkms.cryptoKeys.encrypt` and `.decrypt` do not exist in Cloud KMS and are gone. Custom roles that list the old names need updating.
+  - `roles/cloudkms.admin` manages key rings, keys, versions and import jobs (now including `cryptoKeyVersions.restore` and the `importJobs` permissions) but no longer grants encrypt or decrypt: in Cloud KMS the admin role cannot use keys. Grant `roles/cloudkms.cryptoOperator` or a narrower role alongside it.
+  - `roles/owner`, `roles/editor` and `roles/viewer` grant the renamed permissions, plus signing, verification, public key, decapsulation and import job permissions where they apply.
+
+### Added
+
+- Built-in Cloud KMS roles: `roles/cloudkms.cryptoOperator`, `cryptoKeyEncrypter`, `cryptoKeyDecrypter`, `signer`, `signerVerifier`, `verifier`, `publicKeyViewer`, `decapsulator` and `importer`
+
 ## [0.10.2] - 2026-04-06
 
 ### Changed
