@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+## [0.11.0] - 2026-12-06
 
-- **Breaking:** the built-in Cloud KMS roles use the permission names Cloud KMS methods check, and match Google's role definitions. Pair this release with gcp-kms-emulator v0.12.0 or later, which checks the same names.
+The built-in Cloud KMS roles now use the permission names Cloud KMS checks and match Google's role definitions. **Read Breaking changes before upgrading; pair this release with gcp-kms-emulator v0.12.0.**
+
+### Breaking changes
+
+- The built-in Cloud KMS roles use the permission names Cloud KMS methods check, and match Google's role definitions. Pair this release with gcp-kms-emulator v0.12.0 or later, which checks the same names.
   - Encrypt and decrypt are `cloudkms.cryptoKeyVersions.useToEncrypt` and `.useToDecrypt`; `cloudkms.cryptoKeys.encrypt` and `.decrypt` do not exist in Cloud KMS and are gone. Custom roles that list the old names need updating.
   - `roles/cloudkms.admin` manages key rings, keys, versions and import jobs (now including `cryptoKeyVersions.restore` and the `importJobs` permissions) but no longer grants encrypt or decrypt: in Cloud KMS the admin role cannot use keys. Grant `roles/cloudkms.cryptoOperator` or a narrower role alongside it.
   - `roles/owner`, `roles/editor` and `roles/viewer` grant the renamed permissions, plus signing, verification, public key, decapsulation and import job permissions where they apply.
@@ -17,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Built-in Cloud KMS roles: `roles/cloudkms.cryptoOperator`, `cryptoKeyEncrypter`, `cryptoKeyDecrypter`, `signer`, `signerVerifier`, `verifier`, `publicKeyViewer`, `decapsulator` and `importer`
+
+### Changed
+
+- The release workflow takes its Go version from `go.mod`; it pinned Go 1.24 while the module requires 1.25
 
 ## [0.10.2] - 2026-04-06
 
@@ -190,7 +198,8 @@ IAM_TRACE_OUTPUT=/tmp/authz-trace.jsonl ./server --config policy.yaml
 - No authentication (emulator design)
 - File-based policy (no persistence)
 
-[Unreleased]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.10.2...v0.11.0
 [0.10.1]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.8.0...v0.10.0
 [0.8.0]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.7.0...v0.8.0
