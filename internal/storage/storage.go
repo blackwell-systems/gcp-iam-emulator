@@ -402,6 +402,11 @@ func (s *Storage) hasPermission(policy *iampb.Policy, principal string, permissi
 		return false, "no role grants permission (no principal provided)"
 	}
 
+	// A binding whose condition fails does not end the check: any other binding that matches
+	// and grants the permission is enough, as in Google IAM. Remember the first failed
+	// condition so the denial can say why.
+	failedReason := ""
+
 	for _, binding := range policy.Bindings {
 		perms, ok := s.getRolePermissions(binding.Role, permission)
 		if !ok {
@@ -428,7 +433,10 @@ func (s *Storage) hasPermission(policy *iampb.Policy, principal string, permissi
 						slog.Info("condition evaluation", "resource", evalCtx.ResourceName, "principal", principal, "condition", binding.Condition.Expression, "result", condResult, "reason", condReason)
 					}
 					if !condResult {
-						return false, fmt.Sprintf("condition failed: %s", condReason)
+						if failedReason == "" {
+							failedReason = fmt.Sprintf("condition failed: %s", condReason)
+						}
+						continue
 					}
 					return true, fmt.Sprintf("matched binding: role=%s member=%s condition=%s", binding.Role, member, condReason)
 				}
@@ -437,6 +445,9 @@ func (s *Storage) hasPermission(policy *iampb.Policy, principal string, permissi
 		}
 	}
 
+	if failedReason != "" {
+		return false, failedReason
+	}
 	return false, "no matching binding found for principal"
 }
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A binding whose condition fails no longer ends the permission check. Before, the first binding that matched the principal and failed its condition denied the request, even when a later binding granted the permission. Now any matching binding that grants it allows the request, in any order, as in Google IAM. A request is denied only when no binding grants, and the denial reports the first failed condition.
+
 ## [0.11.0] - 2026-12-06
 
 The built-in Cloud KMS roles now use the permission names Cloud KMS checks and match Google's role definitions. **Read Breaking changes before upgrading; pair this release with gcp-kms-emulator v0.12.0.**
