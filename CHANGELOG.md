@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-20
+
+Conditional bindings now match Google IAM: a failed condition on one binding no longer hides another binding that grants. **This makes authorization more permissive in one case**: a policy with a failing conditional binding and a separate granting binding used to deny and now allows.
+
 ### Fixed
 
 - A binding whose condition fails no longer ends the permission check. Before, the first binding that matched the principal and failed its condition denied the request, even when a later binding granted the permission. Now any matching binding that grants it allows the request, in any order, as in Google IAM. A request is denied only when no binding grants, and the denial reports the first failed condition.
@@ -202,7 +206,8 @@ IAM_TRACE_OUTPUT=/tmp/authz-trace.jsonl ./server --config policy.yaml
 - No authentication (emulator design)
 - File-based policy (no persistence)
 
-[Unreleased]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.10.2...v0.11.0
 [0.10.1]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/blackwell-systems/gcp-iam-emulator/compare/v0.8.0...v0.10.0
